@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔗 BLiPP WROOM Dashboard</title>
+
+```
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#00ff88">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BLiPP">
+
+<!-- Favicon -->
+<link rel="icon" href="icon.png">
+
+<!-- Leaflet -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<!-- Chart (version locked) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+
+<!-- Firebase (LOAD ONLY ONCE HERE) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<!-- Styles -->
+<link rel="stylesheet" href="style.css">
+```
+
+</head>
+
+<body>
+
+```
+<!-- ================= STATUS BAR ================= -->
+<header class="statusbar">
+
+    <div class="logo">
+        <i class="fas fa-key"></i> BLiPP WROOM
+        <span id="ipinfo"></span>
+    </div>
+
+    <div class="status">
+        <span class="status-dot" id="statusdot"></span>
+        <span id="statustext">Disconnected</span>
+    </div>
+
+    <!-- MODE SWITCH -->
+    <div class="conn-mode">
+        <button id="wifiMode" class="conn-btn active">
+            <i class="fas fa-wifi"></i>
+        </button>
+
+        <button id="btMode" class="conn-btn">
+            <i class="fab fa-bluetooth-b"></i>
+        </button>
+    </div>
+
+    <button id="connectbtn" class="connect-btn">
+        <i class="fas fa-plug"></i> Connect
+    </button>
+
+</header>
+
+<!-- ================= LOADING ================= -->
+<div id="loading" style="text-align:center; padding:10px;">
+    🔄 Connecting...
+</div>
+
+<!-- ================= OFFLINE BANNER ================= -->
+<div id="offlineBanner" style="display:none; text-align:center; background:red; color:white; padding:5px;">
+    ⚠️ Device Offline
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+<main class="dashboard">
+
+    <h1 class="title">🎛️ Live Hardware Control</h1>
+
+    <!-- ================= STATUS GRID ================= -->
+    <section class="status-grid">
+
+        <div class="card">
+            <div class="status-ind" id="connind"></div>
+            <h3><i class="fas fa-link"></i> WebSocket / BLE</h3>
+            <div id="connstatus">Disconnected</div>
+        </div>
+
+        <div class="card">
+            <div class="status-ind" id="battind"></div>
+            <h3><i class="fas fa-battery-full"></i> Battery</h3>
+            <div id="battvalue">--.-V</div>
+            <div class="battery-bar">
+                <div class="battery-fill" id="battbar"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="status-ind" id="alertind"></div>
+            <h3><i class="fas fa-bell"></i> Distance Alert</h3>
+            <div id="alertstatus">OFF</div>
+        </div>
+
+        <div class="card">
+            <div class="status-ind connected"></div>
+            <h3><i class="fas fa-wifi"></i> Signal</h3>
+            <div id="signalval">-- dBm</div>
+            <div id="signalbars" class="bars">
+                <span></span><span></span><span></span><span></span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="status-ind connected"></div>
+            <h3><i class="fas fa-location-dot"></i> Distance</h3>
+            <div id="distance">--</div>
+        </div>
+
+    </section>
+
+    <!-- ================= CONTROLS ================= -->
+    <section class="controls">
+
+        <button class="ctrl-btn beep" data-cmd="BEEP">
+            <i class="fas fa-volume-up"></i> BEEP
+        </button>
+
+        <button class="ctrl-btn stop" data-cmd="STOP">
+            <i class="fas fa-volume-mute"></i> STOP
+        </button>
+
+        <button class="ctrl-btn poweron" data-cmd="POWER_ON">
+            <i class="fas fa-power-off"></i> ON
+        </button>
+
+        <button class="ctrl-btn poweroff" data-cmd="POWER_OFF">
+            <i class="fas fa-power-off" style="transform:rotate(180deg)"></i> OFF
+        </button>
+
+        <button class="ctrl-btn alert" data-cmd="TOGGLE_ALERT">
+            <i class="fas fa-bell" id="alerticn"></i> ALERT
+        </button>
+
+        <button class="ctrl-btn refresh" data-cmd="STATUS">
+            <i class="fas fa-sync-alt"></i> STATUS
+        </button>
+
+        <button class="ctrl-btn led" data-cmd="TOGGLE_LED">
+            <i class="fas fa-lightbulb" id="ledIcon"></i> LED
+        </button>
+
+    </section>
+
+    <!-- ================= CHART ================= -->
+    <section>
+        <h2 class="title">📊 Live Device Stats</h2>
+        <canvas id="statsChart" height="100"></canvas>
+    </section>
+
+    <!-- ================= MAP ================= -->
+    <section class="map-section">
+        <h2 class="title">📍 Real-Time GPS Tracking</h2>
+        <div id="map" style="width: 100%; height: 400px;"></div>
+    </section>
+
+</main>
+
+<!-- ================= ALERT POPUP ================= -->
+<div id="alertPopup" style="display:none;">
+    🚨 ALERT TRIGGERED
+</div>
+
+<!-- ================= TOAST ================= -->
+<div id="toastContainer"></div>
+
+<!-- MAIN SCRIPT -->
+<script src="script.js"></script>
+
+<!-- PWA SERVICE WORKER -->
+<script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js');
+    }
+</script>
+```
+
+</body>
+</html>
